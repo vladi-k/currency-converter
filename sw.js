@@ -1,5 +1,5 @@
 // Bump the number when you change any file.
-const CACHE = 'fx-shell-v2';
+const CACHE = 'fx-shell-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

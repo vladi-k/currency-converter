@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1a20" media="(prefers-color-scheme: dark)">
 <style>
-:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--ink:#12242e;--mute:#5d707b;--line:#d5dee3;--accent:#0b6e75}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#18262e;--ink:#eaf1f3;--mute:#93a7b1;--line:#2b3c46;--accent:#55c2c4}}
+:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--ink:#12242e;--mute:#5d707b;--line:#d5dee3;--accent:#0b6e75;--active:#cfecee}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#18262e;--ink:#eaf1f3;--mute:#93a7b1;--line:#2b3c46;--accent:#55c2c4;--active:#164248}}
 *{box-sizing:border-box;margin:0}
 body{font:17px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);
  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:auto}
@@ -23,8 +23,10 @@ button{font:inherit;color:var(--accent);background:none;border:0;min-height:44px
 .swipe{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
 .swipe:last-child{border:0}
 .row{position:relative;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card);touch-action:pan-y;transition:transform .2s;-webkit-user-select:none;user-select:none}
-.row.active{box-shadow:inset 4px 0 var(--accent)}
-.name{width:92px;flex:none;font-weight:600}
+.row.active{background:var(--active);box-shadow:inset 0 0 0 3px var(--accent)}
+.row.active .name,.row.active .amount{color:var(--accent)}
+.flag{flex:none;font-size:28px;line-height:1}
+.name{width:80px;flex:none;font-weight:600}
 .name small{display:block;font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .amount{flex:1;min-width:0;display:flex;justify-content:flex-end;overflow:hidden;white-space:nowrap;color:var(--ink);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
 .delete{position:absolute;top:0;bottom:0;right:0;width:96px;background:#c62f2f;color:#fff;visibility:hidden}
@@ -60,6 +62,8 @@ dialog::backdrop{background:#0008}
 <script>
 const API = 'https://api.frankfurter.dev/v2/rates?base=EUR';
 const MAJOR = 'CZK EUR USD GBP CHF PLN HUF JPY CNY CAD AUD NZD SEK NOK DKK RON BGN TRY UAH RSD ISK HKD SGD KRW INR THB VND IDR MYR PHP AED SAR ILS EGP MAD ZAR BRL MXN ARS CLP COP GEL'.split(' ');
+// Flag emoji from the first two letters of the code (CZK -> CZ, EUR -> EU).
+const flag = code => String.fromCodePoint(...[...code.slice(0, 2)].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
 const $ = id => document.getElementById(id);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('fx-' + k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem('fx-' + k, JSON.stringify(v)); } catch {} };
@@ -201,7 +205,7 @@ function render() {
     const wrap = document.createElement('div');
     wrap.className = 'swipe';
     wrap.innerHTML = `<button class="delete">Remove</button>
-      <div class="row"><div class="name">${code}<small>${names.of(code)}</small></div>
+      <div class="row"><span class="flag" aria-hidden="true">${flag(code)}</span><div class="name">${code}<small>${names.of(code)}</small></div>
       <button class="amount" data-code="${code}" aria-label="Enter amount in ${code}"><span></span></button></div>`;
     const row = wrap.querySelector('.row');
     row.onclick = () => openPad(code);
@@ -250,7 +254,7 @@ function search() {
   const found = MAJOR.filter(c => !shown.includes(c) && (!data || data.rates[c]) && (c + ' ' + names.of(c)).toLowerCase().includes(q));
   $('results').replaceChildren(...found.map(code => {
     const b = document.createElement('button');
-    b.textContent = `${code}  ${names.of(code)}`;
+    b.textContent = `${flag(code)}  ${code}  ${names.of(code)}`;
     b.onclick = () => { shown.push(code); save('shown', shown); $('picker').close(); render(); status(); };
     return b;
   }));
