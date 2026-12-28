@@ -5,7 +5,8 @@ A small currency converter that runs in the browser and installs on the iPhone h
 ## Features
 
 - CZK, EUR and USD by default, with a searchable list of other major currencies
-- Type in any row and the others update
+- Tap any amount to type it on the built-in calculator keypad
+- Swipe a row left, or tap Edit, to remove a currency
 - Accepts a decimal comma or point
 - Works offline using the last saved rates
 
@@ -30,7 +31,7 @@ Open the address in Safari, tap **Share → Add to Home Screen**, then open the 
 
 ## Updating
 
-After changing any app file, increase the version in `sw.js` (`fx-shell-v1` to `fx-shell-v2`). Then close and reopen the app, possibly twice.
+After changing any app file, increase the version in `sw.js` (for example `fx-shell-v2` to `fx-shell-v3`). Then close and reopen the app, possibly twice.
 
 ## Exchange rates
 
