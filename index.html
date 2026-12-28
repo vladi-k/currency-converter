@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Currency</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Currency">
+<meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a20" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--ink:#12242e;--mute:#5d707b;--line:#d5dee3;--accent:#0b6e75}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#18262e;--ink:#eaf1f3;--mute:#93a7b1;--line:#2b3c46;--accent:#55c2c4}}
+*{box-sizing:border-box;margin:0}
+body{font:17px -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);
+ padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:28px}
+button{font:inherit;color:var(--accent);background:none;border:0;min-height:44px;padding:0 6px}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row:focus-within{box-shadow:inset 4px 0 var(--accent)}
+label{width:92px;flex:none;font-weight:600}
+label small{display:block;font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row input{flex:1;min-width:0;border:0;background:none;color:inherit;font:600 28px -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;outline:0}
+.wide{width:100%;margin-top:8px}
+#status{font-size:13px;color:var(--mute);text-align:center;margin-top:8px}
+dialog{width:min(94vw,500px);height:80dvh;border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:14px;margin:auto}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0008}
+#search{font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+#results{overflow:auto;flex:1}
+#results button{display:block;width:100%;text-align:left;color:var(--ink);border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><h1>Currency</h1><button id="edit">Edit</button></header>
+<main class="list" id="list"></main>
+<button class="wide" id="add">Add currency</button>
+<button class="wide" id="refresh">Update rates</button>
+<p id="status" role="status"></p>
+<dialog id="picker">
+  <input id="search" type="search" placeholder="Search code or name" aria-label="Search currencies" autocomplete="off">
+  <div id="results"></div>
+  <button id="close">Close</button>
+</dialog>
+<script>
+const API = 'https://api.frankfurter.dev/v2/rates?base=EUR';
+const MAJOR = 'CZK EUR USD GBP CHF PLN HUF JPY CNY CAD AUD NZD SEK NOK DKK RON BGN TRY UAH RSD ISK HKD SGD KRW INR THB VND IDR MYR PHP AED SAR ILS EGP MAD ZAR BRL MXN ARS CLP COP GEL'.split(' ');
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('fx-' + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('fx-' + k, JSON.stringify(v)); } catch {} };
+const names = new Intl.DisplayNames(['en'], { type: 'currency' });
+
+let data = load('data', null);
+let shown = load('shown', ['CZK', 'EUR', 'USD']);
+let source = load('source', { code: 'EUR', text: '1' });
+let editing = false;
+
+const parse = t => Number(t.replace(/\s/g, '').replace(',', '.'));
+const format = n => n.toLocaleString('cs-CZ', { maximumFractionDigits: n !== 0 && Math.abs(n) < 1 ? 4 : 2 });
+
+function update() {
+  const amount = parse(source.text);
+  for (const input of document.querySelectorAll('.row input')) {
+    const code = input.dataset.code;
+    if (code === source.code) { if (input !== document.activeElement) input.value = source.text; continue; }
+    const from = data?.rates[source.code], to = data?.rates[code];
+    input.value = source.text && from && to && Number.isFinite(amount) ? format(amount / from * to) : '';
+  }
+}
+
+function render() {
+  $('list').replaceChildren(...shown.map(code => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<label for="c-${code}">${code}<small>${names.of(code)}</small></label>
+      <input id="c-${code}" data-code="${code}" type="text" inputmode="decimal" autocomplete="off" placeholder="0">`;
+    const input = row.querySelector('input');
+    input.onfocus = () => input.select();
+    input.oninput = () => { source = { code, text: input.value }; save('source', source); update(); };
+    if (editing && shown.length > 2) {
+      const b = document.createElement('button');
+      b.textContent = 'Remove';
+      b.onclick = () => {
+        shown = shown.filter(c => c !== code);
+        if (source.code === code) source = { code: shown[0], text: '1' };
+        save('shown', shown); save('source', source); render();
+      };
+      row.append(b);
+    }
+    return row;
+  }));
+  update();
+}
+
+function status(note = '') {
+  if (!data) { $('status').textContent = note || 'No rates yet. Connect to the internet and tap Update rates.'; return; }
+  const day = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dates = shown.map(c => data.dates[c]).filter(Boolean).sort();
+  $('status').textContent = `${note} Rates from ${day(dates[0] || data.latest)}. Checked ${new Date(data.checked).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}.`.trim();
+}
+
+async function refresh() {
+  $('status').textContent = 'Updating…';
+  try {
+    const res = await fetch(API, { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const next = { rates: { EUR: 1 }, dates: {}, latest: '', checked: Date.now() };
+    for (const r of await res.json()) {
+      next.rates[r.quote] = r.rate;
+      next.dates[r.quote] = r.date;
+      if (r.date > next.latest) next.latest = r.date;
+    }
+    if (!next.rates.CZK || !next.rates.USD) throw new Error('Incomplete data');
+    data = next; save('data', data); update(); status();
+  } catch {
+    status(data ? 'Offline or update failed, using saved rates.' : '');
+  }
+}
+
+function search() {
+  const q = $('search').value.trim().toLowerCase();
+  const found = MAJOR.filter(c => !shown.includes(c) && (!data || data.rates[c]) && (c + ' ' + names.of(c)).toLowerCase().includes(q));
+  $('results').replaceChildren(...found.map(code => {
+    const b = document.createElement('button');
+    b.textContent = `${code}  ${names.of(code)}`;
+    b.onclick = () => { shown.push(code); save('shown', shown); $('picker').close(); render(); status(); };
+    return b;
+  }));
+  if (!found.length) $('results').textContent = 'No matching currency.';
+}
+
+$('add').onclick = () => { $('search').value = ''; search(); $('picker').showModal(); };
+$('search').oninput = search;
+$('close').onclick = () => $('picker').close();
+$('edit').onclick = () => { editing = !editing; $('edit').textContent = editing ? 'Done' : 'Edit'; render(); };
+$('refresh').onclick = refresh;
+addEventListener('online', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+render(); status(); refresh();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
