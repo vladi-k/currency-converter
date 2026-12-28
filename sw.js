@@ -1,5 +1,5 @@
-// Bump the number when you change any file.
-const CACHE = 'fx-shell-v3';
+// Bump the number when you change the list of files.
+const CACHE = 'fx-shell-v4';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,8 +14,19 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-// App files come from the cache; rate requests go straight to the network.
+// App files: newest from the network, saved copy if offline or slow (4 s).
+// Rate requests are not handled here.
 self.addEventListener('fetch', e => {
-  if (new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request)));
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  const saved = () => caches.match(e.request, { ignoreSearch: true });
+  const fresh = fetch(e.request.url, { cache: 'no-cache' }).then(async res => {
+    if (res.ok) await (await caches.open(CACHE)).put(e.request.url, res.clone());
+    return res;
+  });
+  const slow = new Promise(done => setTimeout(done, 4000)).then(saved);
+  e.respondWith(Promise.race([fresh, slow.then(hit => hit || fresh)])
+    .then(async res => res.ok ? res : (await saved()) || res)
+    .catch(async () => (await saved()) || Response.error()));
+  e.waitUntil(fresh.catch(() => {}));
 });

@@ -8,6 +8,7 @@ A small currency converter that runs in the browser and installs on the iPhone h
 - Tap any amount to type it on the built-in calculator keypad
 - Swipe a row left, or tap Edit, to remove a currency
 - Accepts a decimal comma or point
+- Pull down to refresh the app and rates
 - Works offline using the last saved rates
 
 ## Deploy on GitHub Pages
@@ -31,7 +32,7 @@ Open the address in Safari, tap **Share → Add to Home Screen**, then open the 
 
 ## Updating
 
-After changing any app file, increase the version in `sw.js` (for example `fx-shell-v2` to `fx-shell-v3`). Then close and reopen the app, possibly twice.
+Upload the changed files, wait for GitHub Pages to deploy, then pull down in the app. For each release, raise `VERSION` in `index.html` and add an entry to `CHANGELOG.md`.
 
 ## Exchange rates
 
