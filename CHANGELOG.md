@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1 (2026-12-30)
+- Fixed long numbers being cut off on narrower screens
+
 ## 1.3.0 (2026-12-28)
 - Added pull-to-refresh
 - Added the version number on the main page
